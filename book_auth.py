@@ -1,8 +1,6 @@
 from flask import Flask, request, jsonify
-from flask_cors import CORS, cross_origin
 from flask_basicauth import BasicAuth
-
-# Sample data (in-memory database for simplicity)
+app = Flask(__name__)
 books = [
     { "id": 1, "title": "Teenage Mutant Ninja Turtles x Naruto", "author": "Caleb Goellner", "image_url": "https://m.media-amazon.com/images/I/91iA+EfedXL._SY466_.jpg", "price": 15.80 },
     { "id": 2, "title": "Tim Burton's The Nightmare Before Christmas - Zero's Journey", "author": "D.J. Milky", "image_url": "https://m.media-amazon.com/images/I/71p8+8b6XzL._SY466_.jpg", "price": 24.99 },
@@ -13,59 +11,41 @@ books = [
     { "id": 7, "title": "Goodnight Punpun, Vol.1", "author": "Inio Asano", "image_url": "https://m.media-amazon.com/images/I/917IJDfk36L._SY425_.jpg", "price": 13.46 },
     { "id": 8, "title": "Solo Leveling, Vol. 1", "author": "Chugong", "image_url": "https://m.media-amazon.com/images/I/816hywlmu-L._SY425_.jpg", "price": 11.99 }
     ];
-
-app = Flask(__name__)
-CORS(app)
-app.config['CORS_HEADERS']='Content-Type'
-
-# Basic authentication configuration
 app.config['BASIC_AUTH_USERNAME'] = 'username'
 app.config['BASIC_AUTH_PASSWORD'] = 'password'
 basic_auth = BasicAuth(app)
-
 @app.route("/")
 def hello_world():
     return "<p>Hello, World!</p>"
-
-# Create (POST) operation
-@app.route('/books', methods=['POST'])
+@app.route('/books',methods=['POST'])
 @basic_auth.required
-@cross_origin()
 def create_book():
     data = request.get_json()
-
     new_book = {
         "id": len(books) + 1,
         "title": data["title"],
-        "author": data["author"],
-        "image_url": data["image_url"]
+        "author": data["author"]
     }
-
+    
     books.append(new_book)
     return jsonify(new_book), 201
 
-# Read (GET) operation - Get all books
 @app.route('/books', methods=['GET'])
 @basic_auth.required
-@cross_origin()
 def get_all_books():
     return jsonify({"books": books})
 
-# Read (GET) operation - Get a specific book by ID
 @app.route('/books/<int:book_id>', methods=['GET'])
 @basic_auth.required
-@cross_origin()
 def get_book(book_id):
     book = next((b for b in books if b["id"] == book_id), None)
     if book:
         return jsonify(book)
     else:
         return jsonify({"error": "Book not found"}), 404
-
-# Update (PUT) operation
+    
 @app.route('/books/<int:book_id>', methods=['PUT'])
 @basic_auth.required
-@cross_origin()
 def update_book(book_id):
     book = next((b for b in books if b["id"] == book_id), None)
     if book:
@@ -75,14 +55,13 @@ def update_book(book_id):
     else:
         return jsonify({"error": "Book not found"}), 404
     
-# Delete operation
 @app.route('/books/<int:book_id>', methods=['DELETE'])
 @basic_auth.required
-@cross_origin()
 def delete_book(book_id):
     global books
     books = [b for b in books if b["id"] != book_id]
     return jsonify({"message": "Book deleted successfully"})
+
 
 if __name__ == '__main__':
     app.run(host="0.0.0.0", port=5001, debug=True)

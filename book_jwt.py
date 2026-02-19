@@ -1,7 +1,6 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS, cross_origin
 from flask_jwt_extended import JWTManager, jwt_required, create_access_token
-
 # Sample data (in-memory database for simplicity)
 books = [
     { "id": 1, "title": "Teenage Mutant Ninja Turtles x Naruto", "author": "Caleb Goellner", "image_url": "https://m.media-amazon.com/images/I/91iA+EfedXL._SY466_.jpg", "price": 15.80 },
@@ -18,32 +17,29 @@ app = Flask(__name__)
 CORS(app)
 app.config['CORS_HEADERS']='Content-Type'
 
-# Set up JWT
-app.config['JWT_SECRET_KEY'] = 'your_jwt_secret_key' #ห้ามหาย
+app.config['JWT_SECRET_KEY'] = 'your_jwt_secret_key'
 jwt = JWTManager(app)
-
-@app.route("/")
-def hello_world():
-    return "<p>Hello, World!</p>"
-
-# Authentication endpoint to get JWT token
+@cross_origin
 @app.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    username = data.get('username', None) #ส่งusername password ผ่าน body
+    username = data.get('username', None)
     password = data.get('password', None)
 
     # In a real-world scenario, you would check the credentials against a database
     if username == 'user' and password == 'pass':
         access_token = create_access_token(identity=username)
-        return jsonify(access_token=access_token), 200 #ส่งไปที่Client
+        return jsonify(access_token=access_token), 200
     else:
-        return jsonify({"error": "Invalid credentials"}), 401
+        return jsonify({"error": "Invalid credentials"}), 40
+
+@app.route("/")
+def hello_world():
+    return "<p>Hello, World!</p>"
 
 # Create (POST) operation
+@cross_origin
 @app.route('/books', methods=['POST'])
-@jwt_required()
-@cross_origin()
 def create_book():
     data = request.get_json()
 
@@ -58,16 +54,16 @@ def create_book():
     return jsonify(new_book), 201
 
 # Read (GET) operation - Get all books
+@cross_origin
 @app.route('/books', methods=['GET'])
 @jwt_required()
-@cross_origin()
 def get_all_books():
     return jsonify({"books": books})
 
 # Read (GET) operation - Get a specific book by ID
+@cross_origin
 @app.route('/books/<int:book_id>', methods=['GET'])
 @jwt_required()
-@cross_origin()
 def get_book(book_id):
     book = next((b for b in books if b["id"] == book_id), None)
     if book:
@@ -76,9 +72,9 @@ def get_book(book_id):
         return jsonify({"error": "Book not found"}), 404
 
 # Update (PUT) operation
+@cross_origin
 @app.route('/books/<int:book_id>', methods=['PUT'])
 @jwt_required()
-@cross_origin()
 def update_book(book_id):
     book = next((b for b in books if b["id"] == book_id), None)
     if book:
@@ -89,9 +85,9 @@ def update_book(book_id):
         return jsonify({"error": "Book not found"}), 404
     
 # Delete operation
+@cross_origin
 @app.route('/books/<int:book_id>', methods=['DELETE'])
 @jwt_required()
-@cross_origin()
 def delete_book(book_id):
     global books
     books = [b for b in books if b["id"] != book_id]
